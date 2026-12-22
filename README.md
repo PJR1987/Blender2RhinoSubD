@@ -1,4 +1,4 @@
-# BlendCage 3.0 for Rhino 9
+# Blender2RhinoSubD
 
 Reads local mesh cages directly from Blender 5.3 files. Rhino needs only BlendCage.rhp. No Blender executable, Python installation or path configuration is required.
 
