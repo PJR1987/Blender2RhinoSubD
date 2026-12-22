@@ -1,6 +1,6 @@
-# Blend2RhinoSubD - made for Blender 5+ and Rhino 9
+# BlendCage 3.0 for Rhino 9
 
-Reads local mesh cages directly from Blender files (Blender 5 or newer).
+Reads local mesh cages directly from Blender 5.3 files. Rhino needs only BlendCage.rhp. No Blender executable, Python installation or path configuration is required.
 
 ## Prepare your model
 
@@ -10,8 +10,9 @@ Only the saved vertex coordinates and polygon loops are read. Object and parent 
 
 ## Install
 
-1. Extract to a permanent folder. If Windows blocks the download, check the ZIP's Properties for Unblock before extraction.
-2. For a first install, run PlugInManager in Rhino 9 and install BlendCage.rhp. If upgrading, close Rhino and replace the installed BlendCage.rhp. Versions share a plug-in ID. 
+1. Extract the ZIP to a permanent folder. If Windows blocks the download, check the ZIP's Properties for Unblock before extraction.
+2. If upgrading, close Rhino and replace the installed BlendCage.rhp. Versions share a plug-in ID. For a first install, run PlugInManager in Rhino 9 and install BlendCage.rhp.
+3. Run BlendCageCheck. It reads an embedded Blender 5.3 sample and builds three temporary Rhino SubDs without adding objects to your document. Check the report for version 3.0. BlendCageSetup has been removed.
 
 ## Import
 

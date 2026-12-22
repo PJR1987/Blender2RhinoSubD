@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ZstdSharp.Port" Version="0.8.7" GeneratePathProperty="true" ExcludeAssets="all"/>
+    <EmbeddedResource Include="$(PkgZstdSharp_Port)/lib/net8.0/ZstdSharp.dll" LogicalName="ZstdSharp.dll"/>
+    <Compile Include="../Cage.cs;../BlendReader.cs;../Dna.cs"/>
+    <EmbeddedResource Include="check.blend" LogicalName="check.blend"/>
+    <EmbeddedResource Include="applied.blend" LogicalName="applied.blend"/>
+  </ItemGroup>
+</Project>
