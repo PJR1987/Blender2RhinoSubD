@@ -1,6 +1,6 @@
 # Blender2RhinoSubD
 
-Reads local mesh cages directly from Blender 5.3 files. Rhino needs only BlendCage.rhp. No Blender executable, Python installation or path configuration is required.
+Reads local mesh cages directly from Blender (5.0 or newer) files.
 
 ## Prepare your model
 
@@ -17,7 +17,7 @@ Only the saved vertex coordinates and polygon loops are read. Object and parent 
 ## Import
 
 - File → Import → Blender control cages (*.blend) creates editable SubDs.
-- BlendToNurbs creates only the converted Rhino Breps. Extraordinary regions may be approximated by multiple NURBS patches.
+- Using the BlendToNurbs command creates Rhino Breps as if imported as a SubD and ToNURBS was run (currently no options given for merged or unmerged patches or G1/1x/1xx/2 tangency). Extraordinary regions may be approximated by multiple NURBS patches.
 - Check Rhino command history for skipped objects. If the import stops after adding some objects, those objects may remain.
 
 ## Scope
