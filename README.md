@@ -1,6 +1,6 @@
-# Blender2RhinoSubD
+# Blender2RhinoSubD for Rhino 9
 
-Reads local mesh cages directly from Blender (5.0 or newer) files.
+Reads local mesh cages directly from Blender 5 files (5.0 or newer). Rhino needs only BlendCage.rhp. No Blender executable, Python installation or path configuration is required.
 
 ## Prepare your model
 
@@ -12,13 +12,26 @@ Only the saved vertex coordinates and polygon loops are read. Object and parent 
 
 1. Extract the ZIP to a permanent folder. If Windows blocks the download, check the ZIP's Properties for Unblock before extraction.
 2. If upgrading, close Rhino and replace the installed BlendCage.rhp. Versions share a plug-in ID. For a first install, run PlugInManager in Rhino 9 and install BlendCage.rhp.
-3. Run BlendCageCheck. It reads an embedded Blender 5.3 sample and builds three temporary Rhino SubDs without adding objects to your document. Check the report for version 3.0. BlendCageSetup has been removed.
+3. Run BlendCageCheck. It reads an embedded Blender 5.3 sample and builds three temporary Rhino SubDs. It checks all ten NURBS option combinations on the cube without adding objects to your document. Check the report for version 3.1. BlendCageSetup has been removed.
 
 ## Import
 
-- File → Import → Blender control cages (*.blend) creates editable SubDs.
-- Using the BlendToNurbs command creates Rhino Breps as if imported as a SubD and ToNURBS was run (currently no options given for merged or unmerged patches or G1/1x/1xx/2 tangency). Extraordinary regions may be approximated by multiple NURBS patches.
+- Run `BlendToSubD` and select a .blend file to create editable SubDs. File → Import → Blender control cages (*.blend) uses the same importer.
+- Run `BlendToNurbs` and select a .blend file. Adjust **PackFaces** and **Curvature** on the Rhino command line, then press Enter to import all objects as NURBS Breps. Esc cancels before import. Each run starts with **PackFaces=No** and **Curvature=G1**, matching the earlier defaults.
+- **PackFaces=Yes** lets Rhino combine compatible rectangular quad grids into larger patches. Creases and irregular topology limit packing. **No** leaves patches unpacked.
 - Check Rhino command history for skipped objects. If the import stops after adding some objects, those objects may remain.
+
+### Curvature choices
+
+Rhino applies these settings around extraordinary vertices. They do not guarantee the same continuity across every seam.
+
+| Choice | Rhino conversion |
+| --- | --- |
+| G0 | Keep the original patches with no additional smoothing. |
+| G1 | Match tangency at the vertex. |
+| G1x | Match tangency at the vertex and improve tangency along nearby edges. |
+| G1xx | Match tangency at the vertex and along nearby edges using a double knot. |
+| G2 | Match curvature at the vertex. This can increase deviation from the SubD. |
 
 ## Scope
 

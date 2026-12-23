@@ -15,7 +15,7 @@ namespace BlendCage
         protected override Result RunCommand(RhinoDoc doc, RunMode mode)
         {
             var log = new StringBuilder();
-            log.AppendLine($"BlendCage 3.0 / Rhino {RhinoApp.Version} / {RuntimeInformation.OSDescription}");
+            log.AppendLine($"BlendCage 3.1 / Rhino {RhinoApp.Version} / {RuntimeInformation.OSDescription}");
             string stage = "native file reading";
             int count = 0;
             try
@@ -29,6 +29,19 @@ namespace BlendCage
                     stage = "creating SubD for " + cage.Name;
                     using var sub = Importer.Build(cage, 1000);
                     log.AppendLine($"{cage.Name} passed SubD ({sub.Faces.Count} faces).");
+                    if (cage.Faces.Length == 6)
+                    {
+                        foreach (bool packed in new[] { false, true })
+                        foreach (var choice in BlendToNurbs.Choices)
+                        {
+                            stage = $"converting the cube with PackFaces={packed}, Curvature={choice.Label}";
+                            using var options = new Rhino.Geometry.SubDToBrepOptions(packed, choice.Process);
+                            if (options.PackFaces != packed || options.ExtraordinaryVertexProcess != choice.Process)
+                                throw new InvalidDataException("Rhino did not accept the selected options.");
+                            using var brep = Importer.ConvertToNurbs(sub, options);
+                        }
+                        log.AppendLine("All ten NURBS conversion settings passed on the cube.");
+                    }
                     count++;
                 }
                 if (count != 3) throw new InvalidDataException($"Expected 3 objects, got {count}.");

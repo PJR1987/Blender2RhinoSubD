@@ -4,6 +4,9 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Rhino;
 using Rhino.Commands;
+using Rhino.Input;
+using Rhino.Input.Custom;
+using Smoothing = Rhino.Geometry.SubDToBrepOptions.ExtraordinaryVertexProcessOption;
 using Rhino.FileIO;
 using Rhino.Geometry;
 using Rhino.PlugIns;
@@ -23,9 +26,9 @@ namespace BlendCage
         }
 
         protected override bool ReadFile(string filename, int index, RhinoDoc doc, FileReadOptions options)
-            => LoadScene(filename, doc, false, !options.BatchMode);
+            => LoadScene(filename, doc, null, !options.BatchMode);
 
-        internal static bool LoadScene(string filename, RhinoDoc doc, bool nurbs, bool interactive = true)
+        internal static bool LoadScene(string filename, RhinoDoc doc, SubDToBrepOptions nurbs, bool interactive = true)
         {
             int added = 0, skipped = 0;
             string failure = null;
@@ -34,7 +37,7 @@ namespace BlendCage
             {
                 double scale = doc.ModelUnitSystem == UnitSystem.None ? 1 :
                     RhinoMath.UnitScale(UnitSystem.Meters, doc.ModelUnitSystem);
-                RhinoApp.WriteLine("BlendCage 3.0 reads local mesh data only. Apply transforms and modifiers in Blender to include them.");
+                RhinoApp.WriteLine("BlendCage 3.1 reads local mesh data only. Apply transforms and modifiers in Blender to include them.");
                 stage = "reading the Blender 5.3 file";
                 using var stream = File.OpenRead(filename);
                 foreach (var cage in new BlendReader(stream).Read())
@@ -50,13 +53,11 @@ namespace BlendCage
                             stage = "setting the object name";
                             attr.Name = cage.Name;
                             Guid id;
-                            if (nurbs)
+                            if (nurbs != null)
                             {
                                 stage = "converting SubD to NURBS";
-                                using (var brep = sub.ToBrep(SubDToBrepOptions.Default))
+                                using (var brep = ConvertToNurbs(sub, nurbs))
                                 {
-                                    if (brep == null || !brep.IsValid)
-                                        throw new InvalidDataException("NURBS conversion failed.");
                                     id = doc.Objects.AddBrep(brep, attr);
                                 }
                             }
@@ -86,7 +87,7 @@ namespace BlendCage
             RhinoApp.WriteLine("BlendCage imported {0} objects, skipped {1}.", added, skipped);
             if (added > 0) doc.Views.Redraw();
             else if (interactive)
-                Rhino.UI.Dialogs.ShowMessage(failure ?? "No mesh objects in the active Blender scene.", "BlendCage 3.0");
+                Rhino.UI.Dialogs.ShowMessage(failure ?? "No mesh objects in the active Blender scene.", "BlendCage 3.1");
             return added > 0;
         }
 
@@ -139,17 +140,75 @@ namespace BlendCage
                 return sub;
             }
         }
+    
+        internal static Brep ConvertToNurbs(SubD sub, SubDToBrepOptions options)
+        {
+            if (options.PackFaces) sub.PackFaces();
+            var brep = sub.ToBrep(options);
+            if (brep != null && brep.IsValid) return brep;
+            brep?.Dispose();
+            throw new InvalidDataException("NURBS conversion failed.");
+        }
+
+        internal static string PickFile()
+        {
+            var picker = new Rhino.UI.OpenFileDialog { Filter = "Blender files (*.blend)|*.blend" };
+            return picker.ShowOpenDialog() ? picker.FileName : null;
+        }
+    }
+
+    [Guid("298a86d3-3223-4836-8ea4-3e70ad5628b7")]
+    public sealed class BlendToSubD : Command
+    {
+        public override string EnglishName => "BlendToSubD";
+
+        protected override Result RunCommand(RhinoDoc doc, RunMode mode)
+        {
+            string path = Importer.PickFile();
+            if (path == null) return Result.Cancel;
+            return Importer.LoadScene(path, doc, null) ? Result.Success : Result.Failure;
+        }
     }
 
     [Guid("23f7718e-ed8a-4c58-b466-b319d8c5f4ca")]
     public sealed class BlendToNurbs : Command
     {
         public override string EnglishName => "BlendToNurbs";
+
+        internal static readonly (string Label, Smoothing Process)[] Choices =
+        {
+            ("G0", Smoothing.None),
+            ("G1", Smoothing.LocalG1),
+            ("G1x", Smoothing.LocalG1x),
+            ("G1xx", Smoothing.LocalG1xx),
+            ("G2", Smoothing.LocalG2)
+        };
+
         protected override Result RunCommand(RhinoDoc doc, RunMode mode)
         {
-            var picker = new Rhino.UI.OpenFileDialog { Filter = "Blender files (*.blend)|*.blend" };
-            if (!picker.ShowOpenDialog()) return Result.Cancel;
-            return Importer.LoadScene(picker.FileName, doc, true) ? Result.Success : Result.Failure;
+            string path = Importer.PickFile();
+            if (path == null) return Result.Cancel;
+
+            var packed = new OptionToggle(false, "No", "Yes");
+            int selected = 1;
+            using var prompt = new GetOption();
+            prompt.SetCommandPrompt("NURBS conversion options. Press Enter to import");
+            prompt.AcceptNothing(true);
+            while (true)
+            {
+                prompt.ClearCommandOptions();
+                prompt.AddOptionToggle("PackFaces", ref packed);
+                int list = prompt.AddOptionList("Curvature", Choices.Select(c => c.Label).ToArray(), selected);
+                var result = prompt.Get();
+                if (result == GetResult.Nothing) break;
+                if (result != GetResult.Option) return Result.Cancel;
+                if (prompt.OptionIndex() == list) selected = prompt.Option().CurrentListOptionIndex;
+            }
+
+            using var options = new SubDToBrepOptions(packed.CurrentValue, Choices[selected].Process);
+            RhinoApp.WriteLine("BlendToNurbs PackFaces={0} Curvature={1}",
+                options.PackFaces ? "Yes" : "No", Choices[selected].Label);
+            return Importer.LoadScene(path, doc, options) ? Result.Success : Result.Failure;
         }
     }
 }
